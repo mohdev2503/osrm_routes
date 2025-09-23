@@ -1,0 +1,71 @@
+version: '3.9'
+
+services:
+  osrm-car-extract:
+     container_name: osrm-car-extract
+     image: osrm/osrm-backend
+     volumes:
+       - ./data:/data
+     entrypoint: osrm-extract -p /opt/car.lua /data/iran-latest.osm.pbf
+     networks:
+       - osrm-network
+
+  osrm-car-contract:
+     container_name: osrm-car-contract
+     image: osrm/osrm-backend
+     volumes:
+       - ./data:/data
+     entrypoint: osrm-contract /data/iran-latest.osrm
+     depends_on:
+       osrm-car-extract:
+         condition: service_completed_successfully
+     networks:
+       - osrm-network
+
+  osrm-car-partition:
+     container_name: osrm-car-partition
+     image: osrm/osrm-backend
+     volumes:
+       - ./data:/data
+     entrypoint: osrm-partition /data/iran-latest.osrm
+     depends_on:
+       osrm-car-contract:
+         condition: service_completed_successfully
+     networks:
+       - osrm-network
+
+  osrm-car-customize:
+     container_name: osrm-car-customize
+     image: osrm/osrm-backend
+     volumes:
+       - ./data:/data
+     entrypoint: osrm-customize /data/iran-latest.osrm
+     depends_on:
+       osrm-car-partition:
+         condition: service_completed_successfully
+     networks:
+       - osrm-network
+
+  osrm-car-routed:
+     container_name: osrm-car-routed
+     image: osrm/osrm-backend
+     env_file:
+      - .env
+     ports:
+       - "${port_osrm}:5000"
+     volumes:
+       - ./data:/data
+     command: osrm-routed --algorithm mld /data/iran-latest.osrm
+     restart: always
+     depends_on:
+       osrm-car-customize:
+         condition: service_completed_successfully
+     networks:
+       - osrm-network
+
+volumes:
+  osrm:
+
+networks:
+  osrm-network:
+    name: osrm-network
