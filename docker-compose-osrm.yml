@@ -2,16 +2,16 @@ version: '3.9'
 
 services:
   osrm-car-extract:
-     container_name: osrm-car-extract
+     container_name: osrm-car-extract-standard
      image: osrm/osrm-backend
      volumes:
        - ./data:/data
      entrypoint: osrm-extract -p /opt/car.lua /data/iran-latest.osm.pbf
      networks:
-       - osrm-network
+       - osrm-network-standard
 
   osrm-car-contract:
-     container_name: osrm-car-contract
+     container_name: osrm-car-contract-standard
      image: osrm/osrm-backend
      volumes:
        - ./data:/data
@@ -20,10 +20,10 @@ services:
        osrm-car-extract:
          condition: service_completed_successfully
      networks:
-       - osrm-network
+       - osrm-network-standard
 
   osrm-car-partition:
-     container_name: osrm-car-partition
+     container_name: osrm-car-partition-standard
      image: osrm/osrm-backend
      volumes:
        - ./data:/data
@@ -32,10 +32,10 @@ services:
        osrm-car-contract:
          condition: service_completed_successfully
      networks:
-       - osrm-network
+       - osrm-network-standard
 
   osrm-car-customize:
-     container_name: osrm-car-customize
+     container_name: osrm-car-customize-standard
      image: osrm/osrm-backend
      volumes:
        - ./data:/data
@@ -44,10 +44,10 @@ services:
        osrm-car-partition:
          condition: service_completed_successfully
      networks:
-       - osrm-network
+       - osrm-network-standard
 
   osrm-car-routed:
-     container_name: osrm-car-routed
+     container_name: osrm-car-routed-standard
      image: osrm/osrm-backend
      env_file:
       - .env
@@ -55,19 +55,17 @@ services:
        - "${port_osrm}:5000"
      volumes:
        - ./data:/data
-          # command: osrm-routed --algorithm mld /data/map.osrm --max-table-size 2000
-
-     command: osrm-routed --algorithm mld /data/iran-latest.osrm --max-table-size 5000
+     command: osrm-routed --algorithm mld /data/iran-latest.osrm 
      restart: always
      depends_on:
        osrm-car-customize:
          condition: service_completed_successfully
      networks:
-       - osrm-network
+       - osrm-network-standard
 
 volumes:
   osrm:
 
 networks:
-  osrm-network:
-    name: osrm-network
+  osrm-network-standard:
+    name: osrm-network-standard
